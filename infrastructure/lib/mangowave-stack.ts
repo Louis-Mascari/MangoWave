@@ -303,8 +303,16 @@ export class MangoWaveStack extends cdk.Stack {
     // owner statement is restated here alongside explicit service grants.
     const sourceAccount = { 'aws:SourceAccount': this.account };
     const budgetsPrincipal = new iam.ServicePrincipal('budgets.amazonaws.com');
+    // Changing notifications or subscribers makes CloudFormation replace the
+    // budget, which fails while the name stays the same — rename it when you do.
+    const budgetName = 'MangoWave-CostGuard';
     const budgetsSourceArn = {
-      'aws:SourceArn': this.formatArn({ service: 'budgets', region: '', resource: '*' }),
+      'aws:SourceArn': this.formatArn({
+        service: 'budgets',
+        region: '',
+        resource: 'budget',
+        resourceName: budgetName,
+      }),
     };
 
     alertTopic.addToResourcePolicy(
@@ -390,12 +398,21 @@ export class MangoWaveStack extends cdk.Stack {
     );
     killSwitchTopic.addSubscription(new snsSubscriptions.LambdaSubscription(killSwitchFn));
 
+    // Budgets notifies once per breach and Lambda drops the event after its
+    // retries, so a failed run must reach a human or the API stays up all month
+    const killSwitchErrorAlarm = new cloudwatch.Alarm(this, 'BudgetKillSwitchErrorAlarm', {
+      alarmName: 'MangoWave-BudgetKillSwitch-Errors',
+      metric: killSwitchFn.metricErrors({ period: cdk.Duration.minutes(5) }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    });
+    killSwitchErrorAlarm.addAlarmAction(new cloudwatchActions.SnsAction(alertTopic));
+
     // ─── Budget alarm ─────────────────────────────────────────────
-    // Changing notifications or subscribers makes CloudFormation replace the
-    // budget, which fails while the name stays the same — rename it when you do.
     const budget = new budgets.CfnBudget(this, 'FreeTierBudget', {
       budget: {
-        budgetName: 'MangoWave-CostGuard',
+        budgetName,
         budgetType: 'COST',
         timeUnit: 'MONTHLY',
         budgetLimit: {

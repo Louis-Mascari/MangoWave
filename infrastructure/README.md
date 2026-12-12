@@ -44,9 +44,9 @@ API Gateway CORS is configured in the stack with allowed origins defaulting to `
 
 **What it does:** the topic invokes the `budget-kill-switch` Lambda, which sets reserved concurrency to `0` on the four API functions. Lambda then refuses every invocation, so all API routes return errors.
 
-**What users see:** the visualizer is fully client-side and keeps working. Only Spotify login and cloud settings sync stop.
+**What users see:** the visualizer is fully client-side and keeps working. Spotify login, token refresh and cloud settings sync stop, so existing Spotify sessions drop within about an hour.
 
-**What it does not do:** it does not stop CloudFront, S3 or DynamoDB storage charges, and it does not reset itself when a new month starts. A stack deploy does not undo it either, since the stack does not manage reserved concurrency.
+**What it does not do:** it does not stop CloudFront, S3 or DynamoDB storage charges. API Gateway still bills each request it receives and still writes access logs, since throttled calls come back as 5xx; under a request flood the stage throttle (10 rps) caps that at roughly 26M requests a month. It does not reset itself when a new month starts. A stack deploy does not undo it either, since the stack does not manage reserved concurrency.
 
 **Recovery:** once the cause of the spend is understood, remove the limit from each of the four API functions:
 
@@ -55,12 +55,13 @@ API Gateway CORS is configured in the stack with allowed origins defaulting to `
 aws lambda list-functions --query "Functions[?starts_with(FunctionName, '<stack-name>-')].FunctionName"
 
 # Run once per API function: auth-callback, auth-refresh, settings-save, settings-load
+# (the list also shows BudgetKillSwitchFn, which has no limit to remove)
 aws lambda delete-function-concurrency --function-name <function-name>
 ```
 
 The same names are in the kill-switch function's `API_FUNCTION_NAMES` environment variable. The budget notifies once per breach, so check the bill before re-enabling: the kill-switch will not fire again for spend that is already over the limit.
 
-If the kill-switch itself fails, it throws: the error is in its CloudWatch log group, and Lambda retries the invocation.
+If the kill-switch itself fails, it throws and Lambda retries it twice. Any failure trips the `MangoWave-BudgetKillSwitch-Errors` alarm, which emails the alert address; the event is then dropped, so throttle the functions by hand (`aws lambda put-function-concurrency --function-name <function-name> --reserved-concurrent-executions 0`).
 
 ## Stack Layout
 

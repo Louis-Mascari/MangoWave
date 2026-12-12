@@ -41,6 +41,14 @@ describe('MangoWaveStack', () => {
       Resource: { Ref: topicId },
       Condition: Match.objectLike({
         StringEquals: { 'aws:SourceAccount': { Ref: 'AWS::AccountId' } },
+        ArnLike: {
+          'aws:SourceArn': {
+            'Fn::Join': [
+              '',
+              Match.arrayWith([Match.stringLikeRegexp(':budget/MangoWave-CostGuard$')]),
+            ],
+          },
+        },
       }),
     });
 
@@ -127,8 +135,23 @@ describe('MangoWaveStack', () => {
     const errorAlarmKeys = Object.keys(alarms).filter((k) =>
       alarms[k].Properties?.AlarmName?.startsWith('MangoWave-'),
     );
-    // 4 Lambda error alarms + 1 API 5xx alarm = 5 total
-    expect(errorAlarmKeys.length).toBe(5);
+    // 4 Lambda error alarms + 1 API 5xx alarm + 1 kill-switch error alarm = 6 total
+    expect(errorAlarmKeys.length).toBe(6);
+  });
+
+  it('alerts on any kill-switch failure', () => {
+    template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      AlarmName: 'MangoWave-BudgetKillSwitch-Errors',
+      MetricName: 'Errors',
+      Dimensions: [
+        {
+          Name: 'FunctionName',
+          Value: { Ref: findId('AWS::Lambda::Function', 'BudgetKillSwitchFn') },
+        },
+      ],
+      Threshold: 1,
+      AlarmActions: [{ Ref: alertTopicId() }],
+    });
   });
 
   it('creates an API 5xx alarm', () => {

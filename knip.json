@@ -18,9 +18,8 @@
       "project": ["src/**/*.ts"]
     },
     "infrastructure": {
-      "entry": ["bin/mangowave.ts"],
       "project": ["bin/*.ts", "lib/**/*.ts"],
-      "ignoreDependencies": ["esbuild", "ts-node"]
+      "ignoreDependencies": ["esbuild"]
     }
   }
 }

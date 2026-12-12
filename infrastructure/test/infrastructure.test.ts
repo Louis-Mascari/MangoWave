@@ -43,10 +43,7 @@ describe('MangoWaveStack', () => {
         StringEquals: { 'aws:SourceAccount': { Ref: 'AWS::AccountId' } },
         ArnLike: {
           'aws:SourceArn': {
-            'Fn::Join': [
-              '',
-              Match.arrayWith([Match.stringLikeRegexp(':budget/MangoWave-CostGuard$')]),
-            ],
+            'Fn::Join': ['', Match.arrayWith([':*'])],
           },
         },
       }),

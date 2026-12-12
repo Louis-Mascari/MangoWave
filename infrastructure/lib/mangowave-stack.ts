@@ -307,12 +307,9 @@ export class MangoWaveStack extends cdk.Stack {
     // budget, which fails while the name stays the same — rename it when you do.
     const budgetName = 'MangoWave-CostGuard';
     const budgetsSourceArn = {
-      'aws:SourceArn': this.formatArn({
-        service: 'budgets',
-        region: '',
-        resource: 'budget',
-        resourceName: budgetName,
-      }),
+      // The documented form; AWS does not say which ARN Budgets sends, and a
+      // narrower pattern that misses it would silently drop every publish
+      'aws:SourceArn': this.formatArn({ service: 'budgets', region: '', resource: '*' }),
     };
 
     alertTopic.addToResourcePolicy(

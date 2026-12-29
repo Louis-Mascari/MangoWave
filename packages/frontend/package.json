@@ -36,7 +36,7 @@
     "react-i18next": "^17.0.15",
     "react-virtuoso": "^4.18.24",
     "secure-json-parse": "^4.1.1",
-    "ua-parser-js": "^2.0.10",
+    "ua-parser-js": "^2.0.11",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

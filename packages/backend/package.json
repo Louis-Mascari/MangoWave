@@ -7,15 +7,15 @@
     "test": "vitest"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.164",
-    "@types/node": "^26.6.6",
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1176.0",
-    "@aws-sdk/client-lambda": "^3.1185.0",
-    "@aws-sdk/client-ssm": "^3.1176.0",
-    "@aws-sdk/lib-dynamodb": "^3.1176.0"
+    "@aws-sdk/client-dynamodb": "^3.1197.0",
+    "@aws-sdk/client-lambda": "^3.1197.0",
+    "@aws-sdk/client-ssm": "^3.1197.0",
+    "@aws-sdk/lib-dynamodb": "^3.1197.0"
   }
 }
